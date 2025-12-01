@@ -94,29 +94,63 @@ static void button_event_handler(lv_event_t * e) {
 }
 
 /**
+ * @brief Desactiva el estado CHECKED de todos los botones
+ * Asegura que solo un botón esté activo a la vez (comportamiento tipo radio button)
+ */
+static void clear_all_button_states(void) {
+    lv_obj_clear_state(ui_Button12, LV_STATE_CHECKED);
+    lv_obj_clear_state(ui_Button11, LV_STATE_CHECKED);
+    lv_obj_clear_state(ui_Button13, LV_STATE_CHECKED);
+}
+
+/**
  * @brief Event handler for Button 1 (ui_Button12) - Controls Relay pin 26
- * Optimized: timer reset first, then relay control
+ * Solo permite un botón activo a la vez: desactiva todos y activa solo este
+ * El botón permanecerá activo (azul) hasta que se presione otro botón
  */
 static void button1_event_handler(lv_event_t * e) {
     reset_inactivity_timer();
+    
+    // Desactivar todos los botones primero (incluyendo este por si LVGL lo activó automáticamente)
+    clear_all_button_states();
+    
+    // Activar solo este botón (permanecerá activo hasta que se presione otro)
+    lv_obj_add_state(ui_Button12, LV_STATE_CHECKED);
+    
     toggleRelay1();  // Control del relé pin 26
 }
 
 /**
  * @brief Event handler for Button 2 (ui_Button11) - Controls Relay pin 27
- * Optimized: timer reset first, then relay control
+ * Solo permite un botón activo a la vez: desactiva todos y activa solo este
+ * El botón permanecerá activo (azul) hasta que se presione otro botón
  */
 static void button2_event_handler(lv_event_t * e) {
     reset_inactivity_timer();
+    
+    // Desactivar todos los botones primero (incluyendo este por si LVGL lo activó automáticamente)
+    clear_all_button_states();
+    
+    // Activar solo este botón (permanecerá activo hasta que se presione otro)
+    lv_obj_add_state(ui_Button11, LV_STATE_CHECKED);
+    
     toggleRelay2();  // Control del relé pin 27
 }
 
 /**
  * @brief Event handler for Button 3 (ui_Button13) - Controls Relay pin 28
- * Optimized: timer reset first, then relay control
+ * Solo permite un botón activo a la vez: desactiva todos y activa solo este
+ * El botón permanecerá activo (azul) hasta que se presione otro botón
  */
 static void button3_event_handler(lv_event_t * e) {
     reset_inactivity_timer();
+    
+    // Desactivar todos los botones primero (incluyendo este por si LVGL lo activó automáticamente)
+    clear_all_button_states();
+    
+    // Activar solo este botón (permanecerá activo hasta que se presione otro)
+    lv_obj_add_state(ui_Button13, LV_STATE_CHECKED);
+    
     toggleRelay3();  // Control del relé pin 28
 }
 
@@ -231,10 +265,11 @@ void ui_Screen2_screen_init(void)
     lv_obj_set_style_text_font(ui_Label_Countdown, &lv_font_montserrat_24, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_color(ui_Label_Countdown, lv_color_hex(0xFF9900), LV_PART_MAIN | LV_STATE_DEFAULT);  // Orange color
 
-    // Add event handlers to buttons with relay control (optimized: only PRESSED events)
-    lv_obj_add_event_cb(ui_Button12, button1_event_handler, LV_EVENT_PRESSED, NULL);  // Botón 1 -> Relé 26
-    lv_obj_add_event_cb(ui_Button11, button2_event_handler, LV_EVENT_PRESSED, NULL);  // Botón 2 -> Relé 27
-    lv_obj_add_event_cb(ui_Button13, button3_event_handler, LV_EVENT_PRESSED, NULL);  // Botón 3 -> Relé 28
+    // Add event handlers to buttons with relay control
+    // Using LV_EVENT_CLICKED to control state manually after LVGL processes the click
+    lv_obj_add_event_cb(ui_Button12, button1_event_handler, LV_EVENT_CLICKED, NULL);  // Botón 1 -> Relé 26
+    lv_obj_add_event_cb(ui_Button11, button2_event_handler, LV_EVENT_CLICKED, NULL);  // Botón 2 -> Relé 27
+    lv_obj_add_event_cb(ui_Button13, button3_event_handler, LV_EVENT_CLICKED, NULL);  // Botón 3 -> Relé 28
 
     // Initialize countdown - ALWAYS reset to 15 when entering screen
     remaining_seconds = 15;
