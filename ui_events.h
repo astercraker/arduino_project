@@ -15,6 +15,9 @@ void toggleRelay1(void);  // Botón 1 -> Relé pin 26
 void toggleRelay2(void);  // Botón 2 -> Relé pin 27
 void toggleRelay3(void);  // Botón 3 -> Relé pin 28
 
+// Función para verificar si hay voltaje detectado en pin 21
+bool isVoltageDetected(void);  // Retorna true si hay voltaje, false si no
+
 #ifdef __cplusplus
 } /*extern "C"*/
 #endif

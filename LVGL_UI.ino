@@ -36,13 +36,38 @@ if not, please do not include it. It will waste your Flash space.
 // #define CrowPanel_24
 //#define CrowPanel_28
 #define CrowPanel_35
-const uint RELAY_PINS[] = { 28, 27, 26, 21 };
+const uint RELAY_PINS[] = { 28, 27, 26 };  // Removido pin 21, ahora se usa como entrada
 const uint RELAY_PULSE_DURATION = 500;  // Duración del pulso en milisegundos (ajustable)
+const uint VOLTAGE_DETECT_PIN = 21;  // Pin 21 para detectar entrada de voltaje
 
 // Funciones para controlar los relés desde los botones (pulso momentáneo)
 extern "C" void toggleRelay1();  // Botón 1 -> Relé pin 26
 extern "C" void toggleRelay2();  // Botón 2 -> Relé pin 27
 extern "C" void toggleRelay3();  // Botón 3 -> Relé pin 28
+
+/*******************************************************************************
+ * DETECCIÓN DE VOLTAJE EN PIN 21
+ * 
+ * CONEXIÓN:
+ * - El cable ROJO (positivo) se conecta al PIN 21
+ * - El cable NEGRO (negativo) NO se conecta porque la placa ya tiene GND común
+ * 
+ * IMPORTANTE:
+ * - El voltaje máximo que puede detectar es 3.3V (máximo seguro para Raspberry Pi Pico)
+ * - Si el voltaje de entrada es mayor a 3.3V, usar un divisor de voltaje
+ * - Ejemplo para 5V: usar resistencias de 10kΩ y 20kΩ para dividir a ~3.3V
+ * 
+ *******************************************************************************/
+// Variables para detección de voltaje en pin 21
+bool voltageDetected = false;
+bool lastVoltageState = false;
+unsigned long lastVoltageCheck = 0;
+const unsigned long VOLTAGE_CHECK_INTERVAL = 50;  // Verificar cada 50ms
+
+// Función pública para obtener el estado del voltaje (disponible desde otros archivos)
+extern "C" bool isVoltageDetected() {
+  return voltageDetected;
+}
 
 #if defined (CrowPanel_35)
 /*screen resolution*/
@@ -109,6 +134,12 @@ void initializeRelays(){
     pinMode(RELAY_PINS[i], OUTPUT);
     digitalWrite(RELAY_PINS[i], HIGH);
   }
+  
+  // Configurar pin 21 como entrada para detectar voltaje
+  // INPUT_PULLDOWN: cuando no hay voltaje, el pin leerá LOW (0V)
+  // Cuando hay voltaje positivo (3.3V o más), leerá HIGH
+  pinMode(VOLTAGE_DETECT_PIN, INPUT_PULLDOWN);
+  Serial.println("Pin 21 configurado como entrada para detección de voltaje");
 }
 
 // Callback para apagar el relé después del pulso
@@ -194,9 +225,45 @@ void setup()
   Serial.println( "Setup done" );
 }
 
+// Función para detectar voltaje en el pin 21
+void checkVoltageInput() {
+  unsigned long currentMillis = millis();
+  
+  // Verificar periódicamente para evitar leer demasiado rápido
+  if (currentMillis - lastVoltageCheck >= VOLTAGE_CHECK_INTERVAL) {
+    lastVoltageCheck = currentMillis;
+    
+    // Leer el estado del pin 21
+    bool currentState = digitalRead(VOLTAGE_DETECT_PIN);
+    
+    // Detectar cambios de estado (flancos)
+    if (currentState != lastVoltageState) {
+      lastVoltageState = currentState;
+      
+      if (currentState == HIGH) {
+        // Se detectó voltaje (cable rojo conectado con voltaje positivo)
+        voltageDetected = true;
+        Serial.println("*** VOLTAJE DETECTADO EN PIN 21 ***");
+        // Aquí puedes agregar la lógica que quieras ejecutar cuando se detecte voltaje
+        // Por ejemplo: activar un relé, mostrar un mensaje, etc.
+      } else {
+        // El voltaje se perdió (cable desconectado o voltaje = 0)
+        voltageDetected = false;
+        Serial.println("*** VOLTAJE PERDIDO EN PIN 21 ***");
+        // Aquí puedes agregar la lógica cuando se pierde el voltaje
+      }
+    }
+    
+    // Opcional: imprimir estado continuo (comentado para evitar spam en Serial)
+    // Serial.print("Pin 21 estado: ");
+    // Serial.println(currentState ? "HIGH (voltaje presente)" : "LOW (sin voltaje)");
+  }
+}
+
 void loop()
 {
   lv_timer_handler();
+  checkVoltageInput();  // Verificar voltaje en pin 21
   delay(1);  // Optimized: reduced from 5ms to 1ms for better responsiveness
 }
 
